@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="fr" datatype="plaintext" original="file.ext">
+    <header>
+      <tool tool-id="symfony" tool-name="Symfony"/>
+    </header>
+    <body>
+      <trans-unit id="AbC1234" resname="welcome">
+        <source>Hello, {name}!</source>
+        <target>Bonjour, {name} !</target>
+        <note>Shown on the home page</note>
+      </trans-unit>
+      <trans-unit id="dEf5678" resname="apples">
+        <source>{count, plural, one {# apple} other {# apples}}</source>
+        <target state="needs-review-translation">{count, plural, one {# pomme} other {# pommes}}</target>
+      </trans-unit>
+      <trans-unit id="ghI9012" resname="new">
+        <source>New</source>
+        <target state="new">New</target>
+      </trans-unit>
+      <trans-unit id="jkL3456" resname="empty">
+        <source>Empty</source>
+        <target/>
+      </trans-unit>
+      <trans-unit id="brand" translate="no">
+        <source>Acme</source>
+      </trans-unit>
+      <group resname="menu">
+        <trans-unit id="m1" resname="open">
+          <source><![CDATA[Open <file>]]></source>
+          <target><![CDATA[Ouvrir <fichier>]]></target>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

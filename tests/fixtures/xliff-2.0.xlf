@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" xmlns:my="urn:example:extension" version="2.0" srcLang="en-US" trgLang="de-DE">
+  <file id="f1">
+    <notes>
+      <note>File note</note>
+    </notes>
+    <my:data>extension, ignored</my:data>
+    <unit id="u1" name="greeting">
+      <segment state="translated">
+        <source>Hello.</source>
+        <target>Hallo.</target>
+      </segment>
+      <ignorable>
+        <source> </source>
+      </ignorable>
+      <segment>
+        <source>Welcome!</source>
+        <target>Willkommen!</target>
+      </segment>
+    </unit>
+    <unit id="u2">
+      <segment>
+        <source>Not translated yet</source>
+      </segment>
+    </unit>
+    <unit id="brand" translate="no">
+      <segment>
+        <source>Acme</source>
+      </segment>
+    </unit>
+    <group>
+      <unit id="flat">
+        <segment>
+          <source>In a group without id</source>
+        </segment>
+      </unit>
+    </group>
+    <group id="g1">
+      <unit id="u3" name="bye">
+        <segment>
+          <source>Bye</source>
+          <target>Tschüss</target>
+        </segment>
+      </unit>
+    </group>
+  </file>
+</xliff>
