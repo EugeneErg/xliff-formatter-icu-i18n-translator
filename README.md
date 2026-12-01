@@ -1,1 +1,73 @@
 # xliff-formatter-icu-i18n-translator
+
+XLIFF translation files for [eugene-erg/icu-i18n-translator](https://github.com/EugeneErg/icu-i18n-translator):
+the source language and one translation in one file, as Symfony, Crowdin, Lokalise and Phrase exchange them.
+
+```bash
+composer require eugene-erg/xliff-formatter-icu-i18n-translator
+```
+
+```php
+use EugeneErg\XliffFormatterIcuI18nTranslator\XliffFormatter;
+use EugeneErg\XliffFormatterIcuI18nTranslator\XliffVersion;
+
+$formatters = [
+    'xlf' => new XliffFormatter(),                              // XLIFF 1.2, ICU messages
+    'xlf2' => new XliffFormatter(version: XliffVersion::V20),   // XLIFF 2.0
+];
+
+// the source texts and the translations the file already has, in one call
+$translator->addFile('xlf', 'messages', file_get_contents('translations/messages+intl-icu.fr.xlf'), 'en');
+
+// the source and its French translation; missing texts are machine-translated
+file_put_contents('translations/messages+intl-icu.fr.xlf', $translator->getFile('xlf', 'messages', 'fr'));
+
+// translations from another XLIFF of the same file
+$translator->importTranslations('xlf', 'messages', file_get_contents('messages.de.xlf'), 'de');
+```
+
+Requires `ext-dom`.
+
+## Reading
+
+- XLIFF 1.2 (also 1.0 and 1.1) and 2.x. The languages come from the file
+  (`source-language`/`target-language`, `srcLang`/`trgLang`). The locale given to `addFile()` is used only when
+  the file does not name its target language.
+- A unit is keyed by `resname` (1.2) or `name` (2.0), else by its `id`. A `<group>` with a name or an id
+  becomes a nested group; a group without either is merged into its parent.
+- A unit has no translation yet when it has no `<target>`, when the target is empty while the source is not,
+  when its 1.2 state is `new` or `needs-translation`, or when a 2.0 segment has no target.
+  The translator fills these in.
+- In 2.0, the segments and `<ignorable>` parts of a unit are joined into one message.
+- Units with `translate="no"` are left out, as are elements of other namespaces (extensions).
+- Several `<file>` elements are merged when they share their languages. A file that translates into two
+  languages at once is refused: XLIFF has one target language per file, and so do the tools that make it.
+- Refused, with an exception naming the unit: inline markup (`<g>`, `<x/>`, `<ph>`, `<pc>`, `<mrk>`…), two
+  units with the same key, a DOCTYPE. External entities are never loaded.
+
+## Writing
+
+The file is written from the translator's data, the way Symfony's `XliffFileDumper` writes it: one `<file>`,
+the key in `resname` (1.2) or `name` (2.0), and a 7-character hash of the key path as `id`. Locales are
+written as language tags (`pt-BR`).
+
+Only the texts are kept. Notes, `state` attributes, `<alt-trans>`, `<header>` and extensions of the original
+file are not stored by the translator, so they are not written back. Keep them in the file your tool exports
+if you need them.
+
+## Messages
+
+Messages are ICU MessageFormat by default, as in Symfony's `messages+intl-icu.*.xlf`. For other files, pass
+another syntax:
+
+```php
+use EugeneErg\IcuI18nTranslator\Syntax\TextSyntax;
+
+new XliffFormatter(new TextSyntax()); // "{" and "'" are plain characters
+```
+
+## Development
+
+```bash
+composer check   # pint, phpstan (level max), phpunit
+```
