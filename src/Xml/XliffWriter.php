@@ -88,11 +88,19 @@ final readonly class XliffWriter
 
     public function unit(DOMElement $unit, Unit $texts): void
     {
+        if ($texts->note !== null && $this->version === XliffVersion::V20) {
+            $this->append($this->append($unit, 'notes'), 'note')->appendChild(new DOMText($texts->note)); // before the segment
+        }
+
         $parent = $this->version === XliffVersion::V12 ? $unit : $this->append($unit, 'segment');
         $this->append($parent, 'source')->appendChild(new DOMText($texts->source));
 
         if ($texts->target !== null) {
             $this->append($parent, 'target')->appendChild(new DOMText($texts->target));
+        }
+
+        if ($texts->note !== null && $this->version === XliffVersion::V12) {
+            $this->append($unit, 'note')->appendChild(new DOMText($texts->note)); // after the target
         }
     }
 

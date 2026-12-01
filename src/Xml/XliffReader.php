@@ -135,6 +135,21 @@ final readonly class XliffReader
     }
 
     /**
+     * The texts of <note> elements, one per line; null when there is none.
+     *
+     * @param list<DOMElement> $notes
+     */
+    private static function notes(array $notes): string|null
+    {
+        $texts = array_values(array_filter(
+            array_map(static fn (DOMElement $note): string => trim($note->textContent), $notes),
+            static fn (string $text): bool => $text !== '',
+        ));
+
+        return $texts === [] ? null : implode("\n", $texts);
+    }
+
+    /**
      * @throws XliffException
      */
     public function read(string $xml): Document
@@ -199,11 +214,13 @@ final readonly class XliffReader
         $text = self::text($source, $key);
         $target = self::elements($unit, $namespace, 'target')[0] ?? null;
 
+        $note = self::notes(self::elements($unit, $namespace, 'note'));
+
         if ($target === null || in_array($target->getAttribute('state'), self::UNTRANSLATED, true)) {
-            return new Unit($text);
+            return new Unit($text, note: $note);
         }
 
-        return new Unit($text, self::translated($text, self::text($target, $key)));
+        return new Unit($text, self::translated($text, self::text($target, $key)), $note);
     }
 
     private function read20(DOMElement $root, string $namespace): Document
@@ -254,7 +271,13 @@ final readonly class XliffReader
             }
         }
 
-        return new Unit($source, $translated ? self::translated($source, $target) : null);
+        $notes = [];
+
+        foreach (self::elements($unit, $namespace, 'notes') as $group) {
+            $notes = [...$notes, ...self::elements($group, $namespace, 'note')];
+        }
+
+        return new Unit($source, $translated ? self::translated($source, $target) : null, self::notes($notes));
     }
 
     private function sameTarget(string|null $known, string $target): string|null

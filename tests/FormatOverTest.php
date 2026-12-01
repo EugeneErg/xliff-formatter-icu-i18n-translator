@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\Message;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\Testing\InMemoryTranslator;
 use EugeneErg\ICUMessageFormatParser\Parser;
@@ -39,7 +40,7 @@ final class FormatOverTest extends TestCase
     private static function tree(array $texts): FilePathContainer
     {
         return new FilePathContainer(array_map(
-            static fn (array|string $text): mixed => is_array($text) ? self::tree($text) : (new Parser())->parse($text),
+            static fn (array|string $text): mixed => is_array($text) ? self::tree($text) : new Message((new Parser())->parse($text)),
             $texts,
         ));
     }

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace EugeneErg\XliffFormatterIcuI18nTranslator;
 
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\Message;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\MergingFormatterInterface;
 use EugeneErg\IcuI18nTranslator\Syntax\IcuSyntax;
 use EugeneErg\IcuI18nTranslator\Syntax\MessageSyntaxInterface;
-use EugeneErg\ICUMessageFormatParser\DataTransferObjects\Types;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\Document;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\Group;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\Unit;
@@ -102,9 +102,9 @@ final readonly class XliffFormatter implements MergingFormatterInterface
             if ($child instanceof Group) {
                 $children[$key] = $this->tree($child, $locale, $targets);
             } elseif (!$targets) {
-                $children[$key] = $this->syntax->toIcu($child->source, $locale);
+                $children[$key] = new Message($this->syntax->toIcu($child->source, $locale), note: $child->note);
             } elseif ($child->target !== null) {
-                $children[$key] = $this->syntax->toIcu($child->target, $locale);
+                $children[$key] = new Message($this->syntax->toIcu($child->target, $locale), note: $child->note);
             }
         }
 
@@ -125,8 +125,9 @@ final readonly class XliffFormatter implements MergingFormatterInterface
                 $children[$key] = $this->group($child, $translation instanceof FilePathContainer ? $translation : null, $sourceLocale, $targetLocale);
             } else {
                 $children[$key] = new Unit(
-                    $this->syntax->fromIcu($child, $sourceLocale),
-                    $translation instanceof Types ? $this->syntax->fromIcu($translation, $targetLocale) : null,
+                    $this->syntax->fromIcu($child->types, $sourceLocale),
+                    $translation instanceof Message ? $this->syntax->fromIcu($translation->types, $targetLocale) : null,
+                    $child->note,
                 );
             }
         }
