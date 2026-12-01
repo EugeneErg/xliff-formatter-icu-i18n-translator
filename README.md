@@ -43,6 +43,8 @@ Requires `ext-dom`.
   when its 1.2 state is `new` or `needs-translation`, or when a 2.0 segment has no target.
   The translator fills these in.
 - In 2.0, the segments and `<ignorable>` parts of a unit are joined into one message.
+- The `<note>`s of a unit (1.2) or of its `<notes>` (2.0) are the message's note for translators (core 4.0):
+  the translator keeps it with the key and gives it to providers that translate whole messages (language models).
 - Units with `translate="no"` are left out, as are elements of other namespaces (extensions).
 - Several `<file>` elements are merged when they share their languages. A file that translates into two
   languages at once is refused: XLIFF has one target language per file, and so do the tools that make it.
@@ -51,7 +53,7 @@ Requires `ext-dom`.
 
 ## Updating a file
 
-`updateFile()` writes the texts into the file as it is (requires core 3.1):
+`updateFile()` writes the texts into the file as it is:
 
 - a source or target that already says the text is not touched, its `state` included; a target that is written
   gets `state="translated"` where it has a state; a missing `<target>` and `target-language` are added;
@@ -65,7 +67,8 @@ Requires `ext-dom`.
 
 `getFile()` writes a file from the translator's data, the way Symfony's `XliffFileDumper` writes it: one `<file>`,
 the key in `resname` (1.2) or `name` (2.0), and a 7-character hash of the key path as `id`. Locales are
-written as language tags (`pt-BR`). Only the texts are written: use `updateFile()` to keep the rest of a file.
+written as language tags (`pt-BR`). Only the texts and their notes are written: use `updateFile()` to keep the rest
+of a file.
 
 ## Messages
 

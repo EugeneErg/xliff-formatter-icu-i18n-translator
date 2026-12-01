@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
+use EugeneErg\IcuI18nTranslator\DataTransferObjects\Message;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\Syntax\TextSyntax;
@@ -30,6 +31,7 @@ final class XliffFormatterTest extends TestCase
               <trans-unit id="SMaBoFo" resname="welcome">
                 <source>Hello, {name}!</source>
                 <target>Bonjour, {name} !</target>
+                <note>Shown on the home page</note>
               </trans-unit>
               <trans-unit id="I5IxKGh" resname="apples">
                 <source>{count, plural, one {# apple} other {# apples}}</source>
@@ -59,7 +61,7 @@ final class XliffFormatterTest extends TestCase
     private static function plain(FilePathContainer $tree): array
     {
         return array_map(
-            static fn (FilePathContainer|Types $child): array|string => $child instanceof FilePathContainer ? self::plain($child) : (string) $child,
+            static fn (FilePathContainer|Message $child): array|string => $child instanceof FilePathContainer ? self::plain($child) : (string) $child->types,
             $tree->children,
         );
     }
@@ -89,6 +91,40 @@ final class XliffFormatterTest extends TestCase
         );
         $this->assertSame(self::SYMFONY_FR, $formatter->format($file));
         $this->assertSame(self::SYMFONY_FR, $formatter->format($formatter->parse(self::SYMFONY_FR, 'fr')));
+    }
+
+    #[Test]
+    public function notesAreReadAndWritten(): void
+    {
+        $formatter = new XliffFormatter(version: XliffVersion::V20);
+        $file = $formatter->parse(<<<'XML'
+            <?xml version="1.0" encoding="utf-8"?>
+            <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="fr">
+              <file id="f">
+                <unit id="a" name="save">
+                  <notes><note category="ui">A button</note><note> </note><note>Keep it short</note></notes>
+                  <segment><source>Save</source><target>Enregistrer</target></segment>
+                </unit>
+                <unit id="b" name="open">
+                  <segment><source>Open</source></segment>
+                </unit>
+              </file>
+            </xliff>
+            XML, 'fr');
+
+        $save = $file->trees['en']->children['save'] ?? null;
+        $this->assertInstanceOf(Message::class, $save);
+        $this->assertSame("A button\nKeep it short", $save->note);
+        $target = $file->trees['fr']->children['save'] ?? null;
+        $this->assertInstanceOf(Message::class, $target);
+        $this->assertSame("A button\nKeep it short", $target->note);
+        $open = $file->trees['en']->children['open'] ?? null;
+        $this->assertInstanceOf(Message::class, $open);
+        $this->assertNull($open->note);
+        $this->assertStringContainsString(
+            "<unit id=\"2E3W_Ux\" name=\"save\">\n      <notes>\n        <note>A button\nKeep it short</note>\n      </notes>\n      <segment>",
+            $formatter->format($file),
+        );
     }
 
     #[Test]
@@ -138,7 +174,7 @@ final class XliffFormatterTest extends TestCase
     #[Test]
     public function localesAreWrittenAsLanguageTags(): void
     {
-        $file = new TranslationFile('en_US', ['en_US' => new FilePathContainer(['a' => new Types()]), 'pt_BR' => new FilePathContainer()]);
+        $file = new TranslationFile('en_US', ['en_US' => new FilePathContainer(['a' => new Message(new Types())]), 'pt_BR' => new FilePathContainer()]);
 
         $this->assertStringContainsString('source-language="en-US" target-language="pt-BR"', (new XliffFormatter())->format($file));
     }
