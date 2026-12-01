@@ -19,6 +19,11 @@ final readonly class XliffWriter
     {
     }
 
+    public static function language(string $locale): string
+    {
+        return str_replace('_', '-', $locale);
+    }
+
     /**
      * Unique in the file and a valid NMTOKEN (XLIFF 2.0): 7 characters of a hash, as Symfony makes them.
      *
@@ -27,11 +32,6 @@ final readonly class XliffWriter
     private static function id(array $path): string
     {
         return strtr(substr(base64_encode(hash('xxh128', implode("\0", $path), true)), 0, 7), '/+', '._');
-    }
-
-    private static function language(string $locale): string
-    {
-        return str_replace('_', '-', $locale);
     }
 
     public function write(Document $file): string
@@ -72,7 +72,7 @@ final readonly class XliffWriter
     /**
      * @param list<string> $path
      */
-    private function children(DOMElement $parent, Group $group, array $path): void
+    public function children(DOMElement $parent, Group $group, array $path): void
     {
         foreach ($group->children as $key => $child) {
             $key = (string) $key;
@@ -86,19 +86,7 @@ final readonly class XliffWriter
         }
     }
 
-    /**
-     * @param list<string> $path
-     */
-    private function element(DOMElement $parent, string $name, string $key, array $path): DOMElement
-    {
-        $element = $this->append($parent, $name);
-        $element->setAttribute('id', self::id($path));
-        $element->setAttribute($this->version === XliffVersion::V12 ? 'resname' : 'name', $key);
-
-        return $element;
-    }
-
-    private function unit(DOMElement $unit, Unit $texts): void
+    public function unit(DOMElement $unit, Unit $texts): void
     {
         $parent = $this->version === XliffVersion::V12 ? $unit : $this->append($unit, 'segment');
         $this->append($parent, 'source')->appendChild(new DOMText($texts->source));
@@ -108,10 +96,22 @@ final readonly class XliffWriter
         }
     }
 
-    private function append(DOMElement $parent, string $name): DOMElement
+    public function append(DOMElement $parent, string $name): DOMElement
     {
         $element = new DOMElement($name, null, $this->version->namespace());
         $parent->appendChild($element);
+
+        return $element;
+    }
+
+    /**
+     * @param list<string> $path
+     */
+    private function element(DOMElement $parent, string $name, string $key, array $path): DOMElement
+    {
+        $element = $this->append($parent, $name);
+        $element->setAttribute('id', self::id($path));
+        $element->setAttribute($this->version === XliffVersion::V12 ? 'resname' : 'name', $key);
 
         return $element;
     }

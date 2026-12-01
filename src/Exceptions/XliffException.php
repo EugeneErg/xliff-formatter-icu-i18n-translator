@@ -31,4 +31,9 @@ final class XliffException extends RuntimeException implements TranslatorExcepti
     {
         return new self('One file translates into both "' . $first . '" and "' . $second . '": keep one target language per file.');
     }
+
+    public static function otherLanguage(string $which, string $file, string $written): self
+    {
+        return new self('The file\'s ' . $which . ' language is "' . $file . '", not "' . $written . '".');
+    }
 }

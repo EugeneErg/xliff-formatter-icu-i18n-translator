@@ -19,8 +19,12 @@ $formatters = [
 // the source texts and the translations the file already has, in one call
 $translator->addFile('xlf', 'messages', file_get_contents('translations/messages+intl-icu.fr.xlf'), 'en');
 
-// the source and its French translation; missing texts are machine-translated
-file_put_contents('translations/messages+intl-icu.fr.xlf', $translator->getFile('xlf', 'messages', 'fr'));
+// the file as it is, with its French texts written in; notes, states and the header stay
+$current = file_get_contents('translations/messages+intl-icu.fr.xlf');
+file_put_contents('translations/messages+intl-icu.fr.xlf', $translator->updateFile('xlf', 'messages', $current));
+
+// a new file: the source and its French translation; missing texts are machine-translated
+$translator->getFile('xlf', 'messages', 'fr');
 
 // translations from another XLIFF of the same file
 $translator->importTranslations('xlf', 'messages', file_get_contents('messages.de.xlf'), 'de');
@@ -45,15 +49,23 @@ Requires `ext-dom`.
 - Refused, with an exception naming the unit: inline markup (`<g>`, `<x/>`, `<ph>`, `<pc>`, `<mrk>`…), two
   units with the same key, a DOCTYPE. External entities are never loaded.
 
-## Writing
+## Updating a file
 
-The file is written from the translator's data, the way Symfony's `XliffFileDumper` writes it: one `<file>`,
+`updateFile()` writes the texts into the file as it is (requires core 3.1):
+
+- a source or target that already says the text is not touched, its `state` included; a target that is written
+  gets `state="translated"` where it has a state; a missing `<target>` and `target-language` are added;
+- notes, headers, attributes, extensions and units marked `translate="no"` stay;
+- units no longer in the source are removed, new ones are added to their group (or to the first file), laid out
+  as the rest of the file;
+- a 2.0 unit whose text changed becomes one segment;
+- a file of other languages than the ones written is refused.
+
+## Writing a new file
+
+`getFile()` writes a file from the translator's data, the way Symfony's `XliffFileDumper` writes it: one `<file>`,
 the key in `resname` (1.2) or `name` (2.0), and a 7-character hash of the key path as `id`. Locales are
-written as language tags (`pt-BR`).
-
-Only the texts are kept. Notes, `state` attributes, `<alt-trans>`, `<header>` and extensions of the original
-file are not stored by the translator, so they are not written back. Keep them in the file your tool exports
-if you need them.
+written as language tags (`pt-BR`). Only the texts are written: use `updateFile()` to keep the rest of a file.
 
 ## Messages
 
