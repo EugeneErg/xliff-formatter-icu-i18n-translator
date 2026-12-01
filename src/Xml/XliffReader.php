@@ -33,7 +33,7 @@ final readonly class XliffReader
     /**
      * The key of a unit or group: its name attribute, else its id.
      */
-    private static function name(DOMElement $element, string $attribute): string
+    public static function name(DOMElement $element, string $attribute): string
     {
         $name = $element->getAttribute($attribute);
 
@@ -41,17 +41,9 @@ final readonly class XliffReader
     }
 
     /**
-     * An empty target of a non-empty source is a text not translated yet.
-     */
-    private static function translated(string $source, string $target): string|null
-    {
-        return $target === '' && $source !== '' ? null : $target;
-    }
-
-    /**
      * Plain text only: inline elements (<g>, <x/>, <ph>, <pc>, <mrk>…) are refused.
      */
-    private static function text(DOMElement $element, string $key): string
+    public static function text(DOMElement $element, string $key): string
     {
         $text = '';
 
@@ -71,7 +63,7 @@ final readonly class XliffReader
      *
      * @return list<DOMElement>
      */
-    private static function elements(DOMNode $parent, string $namespace, string|null $name = null): array
+    public static function elements(DOMNode $parent, string $namespace, string|null $name = null): array
     {
         $elements = [];
 
@@ -82,6 +74,44 @@ final readonly class XliffReader
         }
 
         return $elements;
+    }
+
+    /**
+     * The <xliff> element of a file; no DTD, no external entities.
+     *
+     * @throws XliffException
+     */
+    public static function load(string $xml): DOMElement
+    {
+        $document = new DOMDocument();
+
+        if ($xml === '' || !@$document->loadXML($xml, LIBXML_NONET)) {
+            throw XliffException::notXliff('invalid XML');
+        }
+
+        if ($document->doctype !== null) {
+            throw XliffException::notXliff('a DOCTYPE is not allowed');
+        }
+        $root = $document->documentElement;
+
+        if ($root === null || $root->localName !== 'xliff') {
+            throw XliffException::notXliff('the root must be <xliff>');
+        }
+
+        return $root;
+    }
+
+    public static function version(DOMElement $root): XliffVersion
+    {
+        return str_starts_with($root->getAttribute('version'), '2.') ? XliffVersion::V20 : XliffVersion::V12;
+    }
+
+    /**
+     * An empty target of a non-empty source is a text not translated yet.
+     */
+    private static function translated(string $source, string $target): string|null
+    {
+        return $target === '' && $source !== '' ? null : $target;
     }
 
     /**
@@ -109,24 +139,10 @@ final readonly class XliffReader
      */
     public function read(string $xml): Document
     {
-        $document = new DOMDocument();
-
-        if ($xml === '' || !@$document->loadXML($xml, LIBXML_NONET)) {
-            throw XliffException::notXliff('invalid XML');
-        }
-
-        if ($document->doctype !== null) {
-            throw XliffException::notXliff('a DOCTYPE is not allowed');
-        }
-        $root = $document->documentElement;
-
-        if ($root === null || $root->localName !== 'xliff') {
-            throw XliffException::notXliff('the root must be <xliff>');
-        }
-        $version = str_starts_with($root->getAttribute('version'), '2.') ? XliffVersion::V20 : XliffVersion::V12;
+        $root = self::load($xml);
         $namespace = (string) $root->namespaceURI;
 
-        return $version === XliffVersion::V20 ? $this->read20($root, $namespace) : $this->read12($root, $namespace);
+        return self::version($root) === XliffVersion::V20 ? $this->read20($root, $namespace) : $this->read12($root, $namespace);
     }
 
     private function read12(DOMElement $root, string $namespace): Document

@@ -7,7 +7,7 @@ namespace EugeneErg\XliffFormatterIcuI18nTranslator;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\FileLanguages;
-use EugeneErg\IcuI18nTranslator\FormatterInterface;
+use EugeneErg\IcuI18nTranslator\MergingFormatterInterface;
 use EugeneErg\IcuI18nTranslator\Syntax\IcuSyntax;
 use EugeneErg\IcuI18nTranslator\Syntax\MessageSyntaxInterface;
 use EugeneErg\ICUMessageFormatParser\DataTransferObjects\Types;
@@ -15,6 +15,7 @@ use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\Document;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\Group;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\Unit;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\XliffReader;
+use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\XliffUpdater;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\XliffWriter;
 
 /**
@@ -24,7 +25,7 @@ use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\XliffWriter;
  * Messages are ICU by default, as in Symfony's "messages+intl-icu.en.xlf"; give another
  * MessageSyntaxInterface for other files.
  */
-final readonly class XliffFormatter implements FormatterInterface
+final readonly class XliffFormatter implements MergingFormatterInterface
 {
     private XliffWriter $writer;
 
@@ -69,14 +70,28 @@ final readonly class XliffFormatter implements FormatterInterface
 
     public function format(TranslationFile $file): string
     {
+        return $this->writer->write($this->document($file));
+    }
+
+    /**
+     * The file as it is, with the texts of $file written into it: notes, states, headers and
+     * units marked translate="no" stay; see XliffUpdater.
+     */
+    public function formatOver(TranslationFile $file, string $base): string
+    {
+        return (new XliffUpdater())->update($base, $this->document($file));
+    }
+
+    private function document(TranslationFile $file): Document
+    {
         $source = $file->source() ?? new FilePathContainer();
         $target = $file->targetLocales()[0] ?? null;
 
-        return $this->writer->write(new Document(
+        return new Document(
             $file->sourceLocale,
             $target,
             $this->group($source, $target === null ? null : $file->trees[$target], $file->sourceLocale, $target ?? ''),
-        ));
+        );
     }
 
     private function tree(Group $group, string $locale, bool $targets): FilePathContainer
