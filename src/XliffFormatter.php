@@ -8,6 +8,8 @@ use EugeneErg\IcuI18nTranslator\DataTransferObjects\FilePathContainer;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\Message;
 use EugeneErg\IcuI18nTranslator\DataTransferObjects\TranslationFile;
 use EugeneErg\IcuI18nTranslator\FileLanguages;
+use EugeneErg\IcuI18nTranslator\Markup\Markup;
+use EugeneErg\IcuI18nTranslator\MarkupFormatterInterface;
 use EugeneErg\IcuI18nTranslator\MergingFormatterInterface;
 use EugeneErg\IcuI18nTranslator\Syntax\IcuSyntax;
 use EugeneErg\IcuI18nTranslator\Syntax\MessageSyntaxInterface;
@@ -24,9 +26,18 @@ use EugeneErg\XliffFormatterIcuI18nTranslator\Xml\XliffWriter;
  * Reads 1.2 and 2.x, writes the version it is given (1.2 by default, as Symfony does).
  * Messages are ICU by default, as in Symfony's "messages+intl-icu.en.xlf"; give another
  * MessageSyntaxInterface for other files.
+ *
+ * Texts are XML: inline elements stay in the messages (`Click <g id="1">here</g> &amp; go`)
+ * and the translator keeps them. Elements that hold native code (<ph>, <bpt>, <ept>, <it>)
+ * are codes with their content; <g>, <pc> and <mrk> hold words to translate.
  */
-final readonly class XliffFormatter implements MergingFormatterInterface
+final readonly class XliffFormatter implements MarkupFormatterInterface, MergingFormatterInterface
 {
+    /**
+     * Inline elements of XLIFF 1.2 and 2.0 whose content is native code, not text.
+     */
+    private const CODES = ['ph', 'bpt', 'ept', 'it'];
+
     private XliffWriter $writer;
 
     /**
@@ -44,6 +55,11 @@ final readonly class XliffFormatter implements MergingFormatterInterface
     private static function sameLanguage(string $first, string $second): bool
     {
         return strtolower(str_replace('-', '_', $first)) === strtolower(str_replace('-', '_', $second));
+    }
+
+    public function markup(): Markup
+    {
+        return new Markup(self::CODES);
     }
 
     public function languages(): FileLanguages

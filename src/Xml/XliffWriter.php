@@ -105,11 +105,11 @@ final readonly class XliffWriter
         }
 
         $parent = $this->version === XliffVersion::V12 ? $unit : $this->append($unit, 'segment');
-        $this->append($parent, 'source')->appendChild(new DOMText($texts->source));
+        InlineText::write($this->append($parent, 'source'), $texts->source);
 
         if ($texts->target !== null) {
             $target = $this->append($parent, 'target');
-            $target->appendChild(new DOMText($texts->target));
+            InlineText::write($target, $texts->target);
             $state = self::state($this->version, $texts->machine);
 
             if ($state !== null) {

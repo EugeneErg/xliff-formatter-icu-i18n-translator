@@ -81,12 +81,12 @@ final class XliffFormatterTest extends TestCase
         $this->assertSame('en', $file->sourceLocale);
         $this->assertSame(['fr'], $file->targetLocales());
         $this->assertSame(
-            ['welcome' => 'Hello, {name}!', 'apples' => '{count, plural, one {# apple} other {# apples}}', 'new' => 'New', 'empty' => 'Empty', 'menu' => ['open' => 'Open <file>']],
+            ['welcome' => 'Hello, {name}!', 'apples' => '{count, plural, one {# apple} other {# apples}}', 'new' => 'New', 'empty' => 'Empty', 'menu' => ['open' => 'Open &lt;file&gt;']],
             self::plain($file->trees['en']),
         );
         // state="new", an empty target and translate="no" are not translations
         $this->assertSame(
-            ['welcome' => 'Bonjour, {name} !', 'apples' => '{count, plural, one {# pomme} other {# pommes}}', 'menu' => ['open' => 'Ouvrir <fichier>']],
+            ['welcome' => 'Bonjour, {name} !', 'apples' => '{count, plural, one {# pomme} other {# pommes}}', 'menu' => ['open' => 'Ouvrir &lt;fichier&gt;']],
             self::plain($file->trees['fr']),
         );
         $this->assertSame(self::SYMFONY_FR, $formatter->format($file));
@@ -252,10 +252,6 @@ final class XliffFormatterTest extends TestCase
         yield 'no source language' => [$v12('', 'target-language="fr"'), 'source-language'];
 
         yield 'no srcLang' => ['<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0"/>', 'srcLang'];
-
-        yield 'inline markup' => [$v12('<trans-unit id="a"><source>Click <g id="1">here</g></source></trans-unit>'), '"a" has inline markup <g>'];
-
-        yield 'inline markup in a target' => [$v20('<unit id="a"><segment><source>A</source><target>B<ph id="1"/></target></segment></unit>'), 'inline markup <ph>'];
 
         yield 'no source' => [$v12('<trans-unit id="a"><target>A</target></trans-unit>'), '"a" has no <source>'];
 

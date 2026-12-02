@@ -52,19 +52,15 @@ final readonly class XliffUpdater
     }
 
     /**
-     * Replaces the text of an element that already reads as text (inline markup was refused on reading).
+     * Replaces the text of an element, inline markup included; one that already says it stays as it is.
      */
-    private static function setText(DOMElement $element, string $text, string $key, bool $force = false): void
+    private static function setText(DOMElement $element, string $text, bool $force = false): void
     {
-        if (!$force && XliffReader::text($element, $key) === $text) {
+        if (!$force && XliffReader::text($element) === $text) {
             return;
         }
 
-        while ($element->firstChild !== null) {
-            $element->removeChild($element->firstChild);
-        }
-
-        $element->appendChild(new DOMText($text));
+        InlineText::write($element, $text);
     }
 
     /**
@@ -83,9 +79,16 @@ final readonly class XliffUpdater
 
     /**
      * Lays out an element appended without whitespace: each child on its own line, two spaces deeper.
+     * Text with inline elements (a <source>, a <target>) stays as it is.
      */
     private static function indent(DOMElement $element, string $indent): void
     {
+        foreach ($element->childNodes as $node) {
+            if ($node instanceof DOMText) {
+                return;
+            }
+        }
+
         $children = array_filter(iterator_to_array($element->childNodes), static fn (DOMNode $node): bool => $node instanceof DOMElement);
 
         if ($children === []) {
@@ -267,7 +270,7 @@ final readonly class XliffUpdater
     private function unit12(DOMElement $unit, string $namespace, Unit $texts, string $key, bool $states = true): void
     {
         $source = XliffReader::elements($unit, $namespace, 'source')[0] ?? throw XliffException::notXliff('"' . $key . '" has no <source>');
-        self::setText($source, $texts->source, $key);
+        self::setText($source, $texts->source);
 
         if ($texts->target === null) {
             return;
@@ -283,10 +286,10 @@ final readonly class XliffUpdater
 
         $translated = !in_array($target->getAttribute('state'), self::UNTRANSLATED, true);
 
-        $written = !$translated || XliffReader::text($target, $key) !== $texts->target;
+        $written = !$translated || XliffReader::text($target) !== $texts->target;
 
         if ($written) {
-            self::setText($target, $texts->target, $key, force: true);
+            self::setText($target, $texts->target, force: true);
         }
 
         if (!$states) {
@@ -315,8 +318,8 @@ final readonly class XliffUpdater
         foreach ($parts as $part) {
             $partSource = XliffReader::elements($part, $namespace, 'source')[0] ?? null;
             $partTarget = XliffReader::elements($part, $namespace, 'target')[0] ?? null;
-            $source .= $partSource === null ? '' : XliffReader::text($partSource, $key);
-            $target .= $partTarget === null ? ($part->localName === 'ignorable' && $partSource !== null ? XliffReader::text($partSource, $key) : '') : XliffReader::text($partTarget, $key);
+            $source .= $partSource === null ? '' : XliffReader::text($partSource);
+            $target .= $partTarget === null ? ($part->localName === 'ignorable' && $partSource !== null ? XliffReader::text($partSource) : '') : XliffReader::text($partTarget);
             $complete = $complete && ($partTarget !== null || $part->localName === 'ignorable');
         }
 
@@ -342,7 +345,7 @@ final readonly class XliffUpdater
             $segment = new DOMElement('segment', null, $namespace);
             self::appendLaidOut($unit, $segment);
             $source = $writer->append($segment, 'source');
-            $source->appendChild(new DOMText($texts->source));
+            InlineText::write($source, $texts->source);
             self::indent($segment, self::indentOf($unit));
         }
 

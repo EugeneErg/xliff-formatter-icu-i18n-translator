@@ -48,8 +48,27 @@ Requires `ext-dom`.
 - Units with `translate="no"` are left out, as are elements of other namespaces (extensions).
 - Several `<file>` elements are merged when they share their languages. A file that translates into two
   languages at once is refused: XLIFF has one target language per file, and so do the tools that make it.
-- Refused, with an exception naming the unit: inline markup (`<g>`, `<x/>`, `<ph>`, `<pc>`, `<mrk>`…), two
-  units with the same key, a DOCTYPE. External entities are never loaded.
+- Refused, with an exception naming the unit: two units with the same key, a DOCTYPE. External entities are never
+  loaded.
+
+## Inline markup
+
+Texts are XML, so inline elements stay in the messages: `Click <g id="1">here</g> &amp; go`. The formatter
+implements `MarkupFormatterInterface` (core 4.4), and the translator keeps the markup:
+
+- providers see only the words: every tag is a placeholder that must come back once and still nest
+  (`Click {0}here{1} & go`); `<ph>`, `<bpt>`, `<ept>` and `<it>` are codes with their native code inside,
+  `<g>`, `<pc>` and `<mrk>` hold words to translate; `<x/>`, `<bx/>`, `<ex/>`, `<sc/>`, `<ec/>` are codes;
+- a target with other markup than its source is not imported (the reason is in `ImportResult::$skipped`);
+- elements are written back as elements, in the XLIFF namespace, and a text is never laid out on lines;
+- CDATA is words: Symfony's `<![CDATA[Open <file>]]>` reads as `Open &lt;file&gt;` and is written escaped.
+
+## Upgrading to 2.x
+
+Texts are stored as XML now: `&`, `<` and `>` in them are `&amp;`, `&lt;` and `&gt;`. A message with these
+characters reads differently from 1.x, so after the upgrade it is a new message to the translator: its old
+translations stay in the translation memory but are not linked to it, and it is translated again (or its
+translations are imported again).
 
 ## Machine translations: the review mark
 
