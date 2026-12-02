@@ -7,7 +7,6 @@ namespace EugeneErg\XliffFormatterIcuI18nTranslator\Xml;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
-use DOMText;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Exceptions\XliffException;
 use EugeneErg\XliffFormatterIcuI18nTranslator\XliffVersion;
 
@@ -53,21 +52,11 @@ final readonly class XliffReader
     }
 
     /**
-     * Plain text only: inline elements (<g>, <x/>, <ph>, <pc>, <mrk>…) are refused.
+     * The text of a <source> or <target> as XML, inline markup included.
      */
-    public static function text(DOMElement $element, string $key): string
+    public static function text(DOMElement $element): string
     {
-        $text = '';
-
-        foreach ($element->childNodes as $node) {
-            if ($node instanceof DOMText) {
-                $text .= $node->data;
-            } elseif ($node instanceof DOMElement) {
-                throw XliffException::inlineMarkup($key, $node->localName ?? $node->nodeName);
-            }
-        }
-
-        return $text;
+        return InlineText::read($element);
     }
 
     /**
@@ -223,7 +212,7 @@ final readonly class XliffReader
     private function unit12(DOMElement $unit, string $namespace, string $key): Unit
     {
         $source = self::elements($unit, $namespace, 'source')[0] ?? throw XliffException::notXliff('"' . $key . '" has no <source>');
-        $text = self::text($source, $key);
+        $text = self::text($source);
         $target = self::elements($unit, $namespace, 'target')[0] ?? null;
 
         $note = self::notes(self::elements($unit, $namespace, 'note'));
@@ -234,7 +223,7 @@ final readonly class XliffReader
 
         $state = $target->getAttribute('state');
 
-        return new Unit($text, self::translated($text, self::text($target, $key)), $note, match (true) {
+        return new Unit($text, self::translated($text, self::text($target)), $note, match (true) {
             in_array($state, self::REVIEW_12, true) => true,
             in_array($state, self::DONE_12, true) => false,
             default => null,
@@ -278,7 +267,7 @@ final readonly class XliffReader
         foreach ($parts as $part) {
             $partSource = self::elements($part, $namespace, 'source')[0] ?? throw XliffException::notXliff('"' . $key . '" has a segment without <source>');
             $partTarget = self::elements($part, $namespace, 'target')[0] ?? null;
-            $text = self::text($partSource, $key);
+            $text = self::text($partSource);
             $source .= $text;
 
             if ($part->localName === 'segment') {
@@ -286,7 +275,7 @@ final readonly class XliffReader
             }
 
             if ($partTarget !== null) {
-                $target .= self::text($partTarget, $key);
+                $target .= self::text($partTarget);
             } elseif ($part->localName === 'ignorable') {
                 $target .= $text; // ignorable whitespace or markup is the same in both languages
             } else {

@@ -17,11 +17,6 @@ final class XliffException extends RuntimeException implements TranslatorExcepti
         return new self('Not an XLIFF file: ' . $why . '.');
     }
 
-    public static function inlineMarkup(string $key, string $element): self
-    {
-        return new self('The text of "' . $key . '" has inline markup <' . $element . '>, which is not supported yet.');
-    }
-
     public static function duplicateKey(string $key): self
     {
         return new self('Two units are named "' . $key . '".');
