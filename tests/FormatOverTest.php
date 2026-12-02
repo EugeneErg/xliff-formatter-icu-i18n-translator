@@ -53,7 +53,7 @@ final class FormatOverTest extends TestCase
         $memory->translator->addFile('xlf', 'messages', $base, 'en');
 
         $this->assertSame(
-            str_replace(['<target state="new">New</target>', '<target/>'], ['<target state="translated">Nouveau</target>', '<target>Vide</target>'], $base),
+            str_replace(['<target state="new">New</target>', '<target/>'], ['<target state="needs-review-translation">Nouveau</target>', '<target state="needs-review-translation">Vide</target>'], $base),
             $memory->translator->updateFile('xlf', 'messages', $base),
         );
     }

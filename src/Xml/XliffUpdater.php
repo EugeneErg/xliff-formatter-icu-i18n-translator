@@ -17,8 +17,9 @@ use function in_array;
  * Writes texts into an XLIFF file as it is: notes, states, headers, attributes, extensions
  * and units marked translate="no" stay.
  *
- * - A source or target that already says the text is not touched, its state included;
- *   a target that is written gets state "translated" where it has a state.
+ * - A source or target that already says the text is not touched; its state changes only
+ *   when the review mark has to (see XliffWriter::state()). A target whose texts carry no
+ *   mark gets state "translated" where it has a state.
  * - A 2.0 unit whose text changed becomes one segment.
  * - Units the texts no longer have are removed, new ones are added to their group,
  *   or to the first file.
@@ -117,6 +118,17 @@ final readonly class XliffUpdater
     private static function same(string $first, string $second): bool
     {
         return strtolower(str_replace('-', '_', $first)) === strtolower(str_replace('-', '_', $second));
+    }
+
+    /**
+     * Whether the state of a 2.0 segment says what $machine says: "translated" a machine's,
+     * "reviewed" or "final" a person's; a segment without a state is left as a person's.
+     */
+    private static function marked20(DOMElement $segment, bool $machine): bool
+    {
+        $state = $segment->getAttribute('state');
+
+        return $machine ? $state === 'translated' : in_array($state, ['', 'reviewed', 'final'], true);
     }
 
     public function update(string $xml, Document $texts): string
@@ -249,7 +261,10 @@ final readonly class XliffUpdater
         }
     }
 
-    private function unit12(DOMElement $unit, string $namespace, Unit $texts, string $key): void
+    /**
+     * @param bool $states write the 1.2 state on the target (a 2.0 segment carries its own)
+     */
+    private function unit12(DOMElement $unit, string $namespace, Unit $texts, string $key, bool $states = true): void
     {
         $source = XliffReader::elements($unit, $namespace, 'source')[0] ?? throw XliffException::notXliff('"' . $key . '" has no <source>');
         self::setText($source, $texts->source, $key);
@@ -268,12 +283,22 @@ final readonly class XliffUpdater
 
         $translated = !in_array($target->getAttribute('state'), self::UNTRANSLATED, true);
 
-        if (!$translated || XliffReader::text($target, $key) !== $texts->target) {
-            self::setText($target, $texts->target, $key, force: true);
+        $written = !$translated || XliffReader::text($target, $key) !== $texts->target;
 
-            if ($target->hasAttribute('state')) {
-                $target->setAttribute('state', 'translated');
-            }
+        if ($written) {
+            self::setText($target, $texts->target, $key, force: true);
+        }
+
+        if (!$states) {
+            return;
+        }
+
+        $marked = in_array($target->getAttribute('state'), XliffReader::REVIEW_12, true);
+
+        if ($texts->machine === true && !$marked) {
+            $target->setAttribute('state', 'needs-review-translation'); // waits for a person
+        } elseif ($target->hasAttribute('state') && ($written || ($texts->machine === false && $marked))) {
+            $target->setAttribute('state', 'translated'); // a target without a state is done as it is
         }
     }
 
@@ -296,6 +321,13 @@ final readonly class XliffUpdater
         }
 
         if ($parts !== [] && $source === $texts->source && ($texts->target === null || ($complete && $target === $texts->target))) {
+            // the texts are there: only a review mark may have to change
+            foreach ($parts as $part) {
+                if ($texts->target !== null && $texts->machine !== null && $part->localName === 'segment' && !self::marked20($part, $texts->machine)) {
+                    $part->setAttribute('state', (string) XliffWriter::state(XliffVersion::V20, $texts->machine));
+                }
+            }
+
             return;
         }
 
@@ -314,9 +346,11 @@ final readonly class XliffUpdater
             self::indent($segment, self::indentOf($unit));
         }
 
-        $this->unit12($segment, $namespace, $texts, $key);
+        $this->unit12($segment, $namespace, $texts, $key, states: false);
 
-        if ($texts->target !== null && $segment->hasAttribute('state')) {
+        if ($texts->target !== null && ($texts->machine === true || ($texts->machine === false && $segment->hasAttribute('state')))) {
+            $segment->setAttribute('state', (string) XliffWriter::state(XliffVersion::V20, $texts->machine));
+        } elseif ($texts->target !== null && $segment->hasAttribute('state')) {
             $segment->setAttribute('state', 'translated');
         }
     }

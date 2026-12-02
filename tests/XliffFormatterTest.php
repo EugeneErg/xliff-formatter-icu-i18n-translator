@@ -35,7 +35,7 @@ final class XliffFormatterTest extends TestCase
               </trans-unit>
               <trans-unit id="I5IxKGh" resname="apples">
                 <source>{count, plural, one {# apple} other {# apples}}</source>
-                <target>{count, plural, one {# pomme} other {# pommes}}</target>
+                <target state="needs-review-translation">{count, plural, one {# pomme} other {# pommes}}</target>
               </trans-unit>
               <trans-unit id="Qmggell" resname="new">
                 <source>New</source>
@@ -142,7 +142,7 @@ final class XliffFormatterTest extends TestCase
             <xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en-US" trgLang="de-DE">
               <file id="f1">
                 <unit id="lK9bY6p" name="greeting">
-                  <segment>
+                  <segment state="translated">
                     <source>Hello. Welcome!</source>
                     <target>Hallo. Willkommen!</target>
                   </segment>
@@ -282,8 +282,8 @@ final class XliffFormatterTest extends TestCase
 
         $xml = $memory->translator->getFile('xlf', 'messages', 'fr');
 
-        $this->assertStringContainsString("<source>New</source>\n        <target>Nouveau</target>", $xml);
-        $this->assertStringContainsString('<target>Bonjour, {name} !</target>', $xml);
+        $this->assertStringContainsString("<source>New</source>\n        <target state=\"needs-review-translation\">Nouveau</target>", $xml);
+        $this->assertStringContainsString('<target state="translated">Bonjour, {name} !</target>', $xml);
         $this->assertSame(['New', 'Empty'], $memory->machine->requests);
     }
 
@@ -294,7 +294,7 @@ final class XliffFormatterTest extends TestCase
         $memory->translator->addFile('xlf', 'messages', str_replace('target-language="fr"', '', self::SYMFONY_FR), 'en');
         $memory->translator->importTranslations('xlf', 'messages', self::SYMFONY_FR, 'fr');
 
-        $this->assertStringContainsString('<target>Ouvrir &lt;fichier&gt;</target>', $memory->translator->getFile('xlf', 'messages', 'fr'));
+        $this->assertStringContainsString('<target state="translated">Ouvrir &lt;fichier&gt;</target>', $memory->translator->getFile('xlf', 'messages', 'fr'));
     }
 
     private function fixture(string $name): string
