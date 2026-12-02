@@ -25,6 +25,18 @@ final readonly class XliffWriter
     }
 
     /**
+     * The state that says who made a target: a machine's waits for review, a person's is done.
+     */
+    public static function state(XliffVersion $version, bool|null $machine): string|null
+    {
+        return match ($machine) {
+            null => null,
+            true => $version === XliffVersion::V12 ? 'needs-review-translation' : 'translated',
+            false => $version === XliffVersion::V12 ? 'translated' : 'reviewed',
+        };
+    }
+
+    /**
      * Unique in the file and a valid NMTOKEN (XLIFF 2.0): 7 characters of a hash, as Symfony makes them.
      *
      * @param list<string> $path
@@ -96,7 +108,13 @@ final readonly class XliffWriter
         $this->append($parent, 'source')->appendChild(new DOMText($texts->source));
 
         if ($texts->target !== null) {
-            $this->append($parent, 'target')->appendChild(new DOMText($texts->target));
+            $target = $this->append($parent, 'target');
+            $target->appendChild(new DOMText($texts->target));
+            $state = self::state($this->version, $texts->machine);
+
+            if ($state !== null) {
+                ($this->version === XliffVersion::V12 ? $target : $parent)->setAttribute('state', $state);
+            }
         }
 
         if ($texts->note !== null && $this->version === XliffVersion::V12) {

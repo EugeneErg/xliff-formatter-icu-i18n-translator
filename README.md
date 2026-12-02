@@ -51,12 +51,26 @@ Requires `ext-dom`.
 - Refused, with an exception naming the unit: inline markup (`<g>`, `<x/>`, `<ph>`, `<pc>`, `<mrk>`…), two
   units with the same key, a DOCTYPE. External entities are never loaded.
 
+## Machine translations: the review mark
+
+The state of a target says who made it (core 4.3, `Message::$machine`):
+
+| | machine (waits for review) | a person's |
+|---|---|---|
+| 1.2 `<target state>` | `needs-review-translation` (and the other `needs-review-*`, `needs-l10n`, `needs-adaptation`) | `translated`, `final`, `signed-off` |
+| 2.0 `<segment state>` | `translated` | `reviewed`, `final` |
+
+On export a provider's translation gets the machine state, a person's the done one (a target without a state is
+left without it). On import the state decides: a state set to done in an editor approves the text. XLIFF 2.0 has
+no state for review, so `translated` means a machine's translation not checked yet: a translator who works in 2.0
+marks checked units `reviewed`.
+
 ## Updating a file
 
 `updateFile()` writes the texts into the file as it is:
 
-- a source or target that already says the text is not touched, its `state` included; a target that is written
-  gets `state="translated"` where it has a state; a missing `<target>` and `target-language` are added;
+- a source or target that already says the text is not touched; its `state` changes only to follow the review
+  mark (below); a missing `<target>` and `target-language` are added;
 - notes, headers, attributes, extensions and units marked `translate="no"` stay;
 - units no longer in the source are removed, new ones are added to their group (or to the first file), laid out
   as the rest of the file;

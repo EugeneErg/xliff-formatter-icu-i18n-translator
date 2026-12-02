@@ -104,7 +104,7 @@ final readonly class XliffFormatter implements MergingFormatterInterface
             } elseif (!$targets) {
                 $children[$key] = new Message($this->syntax->toIcu($child->source, $locale), note: $child->note);
             } elseif ($child->target !== null) {
-                $children[$key] = new Message($this->syntax->toIcu($child->target, $locale), note: $child->note);
+                $children[$key] = new Message($this->syntax->toIcu($child->target, $locale), note: $child->note, machine: $child->machine);
             }
         }
 
@@ -128,6 +128,7 @@ final readonly class XliffFormatter implements MergingFormatterInterface
                     $this->syntax->fromIcu($child->types, $sourceLocale),
                     $translation instanceof Message ? $this->syntax->fromIcu($translation->types, $targetLocale) : null,
                     $child->note,
+                    $translation instanceof Message ? $translation->machine : null,
                 );
             }
         }

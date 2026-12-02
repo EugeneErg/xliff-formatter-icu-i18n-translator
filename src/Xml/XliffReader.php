@@ -26,9 +26,21 @@ use const LIBXML_NONET;
 final readonly class XliffReader
 {
     /**
+     * 1.2 states of a translation that waits for a person; "translated", "final" and "signed-off" are a person's.
+     */
+    public const REVIEW_12 = ['needs-review-translation', 'needs-review-l10n', 'needs-review-adaptation', 'needs-l10n', 'needs-adaptation'];
+
+    /**
      * 1.2 states of a target that is not a translation yet.
      */
     private const UNTRANSLATED = ['new', 'needs-translation'];
+
+    private const DONE_12 = ['translated', 'final', 'signed-off'];
+
+    /**
+     * 2.0 has no state for review: "translated" is a machine's, "reviewed" and "final" a person's.
+     */
+    private const DONE_20 = ['reviewed', 'final'];
 
     /**
      * The key of a unit or group: its name attribute, else its id.
@@ -220,7 +232,13 @@ final readonly class XliffReader
             return new Unit($text, note: $note);
         }
 
-        return new Unit($text, self::translated($text, self::text($target, $key)), $note);
+        $state = $target->getAttribute('state');
+
+        return new Unit($text, self::translated($text, self::text($target, $key)), $note, match (true) {
+            in_array($state, self::REVIEW_12, true) => true,
+            in_array($state, self::DONE_12, true) => false,
+            default => null,
+        });
     }
 
     private function read20(DOMElement $root, string $namespace): Document
@@ -247,6 +265,7 @@ final readonly class XliffReader
         $source = '';
         $target = '';
         $translated = true;
+        $states = [];
         $parts = array_values(array_filter(
             self::elements($unit, $namespace),
             static fn (DOMElement $part): bool => $part->localName === 'segment' || $part->localName === 'ignorable',
@@ -261,6 +280,10 @@ final readonly class XliffReader
             $partTarget = self::elements($part, $namespace, 'target')[0] ?? null;
             $text = self::text($partSource, $key);
             $source .= $text;
+
+            if ($part->localName === 'segment') {
+                $states[] = $part->getAttribute('state');
+            }
 
             if ($partTarget !== null) {
                 $target .= self::text($partTarget, $key);
@@ -277,7 +300,13 @@ final readonly class XliffReader
             $notes = [...$notes, ...self::elements($group, $namespace, 'note')];
         }
 
-        return new Unit($source, $translated ? self::translated($source, $target) : null, self::notes($notes));
+        $machine = match (true) {
+            in_array('translated', $states, true) => true,
+            $states !== [] && array_diff($states, self::DONE_20) === [] => false,
+            default => null,
+        };
+
+        return new Unit($source, $translated ? self::translated($source, $target) : null, self::notes($notes), $machine);
     }
 
     private function sameTarget(string|null $known, string $target): string|null
