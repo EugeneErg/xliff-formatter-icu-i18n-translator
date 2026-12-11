@@ -119,3 +119,12 @@ new XliffFormatter(new TextSyntax()); // "{" and "'" are plain characters
 ```bash
 composer check   # pint, phpstan (level max), phpunit
 ```
+
+## Supported versions
+
+| Version | Since | Bug fixes | Security fixes |
+|---|---|---|---|
+| 2.x — LTS | 2026-12-02 | until 3.0 | until 2028-12-02 |
+| 1.x | 2026-12-01 | — | until 2027-06-02 |
+
+What the rows promise, and how to report a vulnerability: the [support policy](https://github.com/EugeneErg/.github/blob/main/SUPPORT.md) and the [security policy](https://github.com/EugeneErg/.github/blob/main/SECURITY.md).
