@@ -49,7 +49,7 @@ final class FormatOverTest extends TestCase
     public function notesStatesHeadersAndUnitsNotToTranslateStay(): void
     {
         $base = $this->fixture('symfony-1.2.xlf');
-        $memory = new InMemoryTranslator(['xlf' => new XliffFormatter()], ['New' => 'Nouveau', 'Empty' => 'Vide']);
+        $memory = new InMemoryTranslator(['xlf' => new XliffFormatter()], ['New' => 'Nouveau', 'Empty' => 'Vide', 'apples' => 'pommes']);
         $memory->translator->addFile('xlf', 'messages', $base, 'en');
 
         $this->assertSame(
@@ -68,6 +68,19 @@ final class FormatOverTest extends TestCase
 
         // the segments of a changed unit become one, the notes and the extension stay
         $this->assertSame($this->fixture('xliff-2.0.updated.xlf'), (new XliffFormatter())->formatOver($file, $this->fixture('xliff-2.0.xlf')));
+    }
+
+    #[Test]
+    public function aChangedMachineTranslationStillWaitsForReview(): void
+    {
+        $base = self::V12 . '<file source-language="en" target-language="fr" original="x"><body>'
+            . '<trans-unit id="a"><source>Yes</source><target state="needs-review-translation">Oui</target></trans-unit>'
+            . '</body></file></xliff>';
+        $memory = new InMemoryTranslator(['xlf' => new XliffFormatter()], ['Yes' => 'Ouais']);
+        $memory->translator->addFile('xlf', 'messages', $base, 'en');
+        $memory->translator->deleteMachineTranslations(null, 'fr');
+
+        $this->assertStringContainsString('<target state="needs-review-translation">Ouais</target>', $memory->translator->updateFile('xlf', 'messages', $base));
     }
 
     #[Test]

@@ -273,14 +273,14 @@ final class XliffFormatterTest extends TestCase
     #[Test]
     public function theTranslatorTakesTheSourceAndTheTranslationsFromOneFile(): void
     {
-        $memory = new InMemoryTranslator(['xlf' => new XliffFormatter()], ['New' => 'Nouveau', 'Empty' => 'Vide']);
+        $memory = new InMemoryTranslator(['xlf' => new XliffFormatter()], ['New' => 'Nouveau', 'Empty' => 'Vide', 'apples' => 'pommes']);
         $memory->translator->addFile('xlf', 'messages', self::SYMFONY_FR, 'en');
 
         $xml = $memory->translator->getFile('xlf', 'messages', 'fr');
 
         $this->assertStringContainsString("<source>New</source>\n        <target state=\"needs-review-translation\">Nouveau</target>", $xml);
         $this->assertStringContainsString('<target state="translated">Bonjour, {name} !</target>', $xml);
-        $this->assertSame(['New', 'Empty'], $memory->machine->requests);
+        $this->assertSame(['1000000 apples', 'New', 'Empty'], $memory->machine->requests, 'French has a form for millions, which the file does not write');
     }
 
     #[Test]
