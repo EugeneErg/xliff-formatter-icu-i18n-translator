@@ -298,8 +298,10 @@ final readonly class XliffUpdater
 
         $marked = in_array($target->getAttribute('state'), XliffReader::REVIEW_12, true);
 
-        if ($texts->machine === true && !$marked) {
-            $target->setAttribute('state', 'needs-review-translation'); // waits for a person
+        if ($texts->machine === true) {
+            if (!$marked) {
+                $target->setAttribute('state', 'needs-review-translation'); // waits for a person
+            }
         } elseif ($target->hasAttribute('state') && ($written || ($texts->machine === false && $marked))) {
             $target->setAttribute('state', 'translated'); // a target without a state is done as it is
         }
