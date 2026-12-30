@@ -7,6 +7,8 @@ namespace EugeneErg\XliffFormatterIcuI18nTranslator\Exceptions;
 use EugeneErg\IcuI18nTranslator\Exceptions\TranslatorExceptionInterface;
 use RuntimeException;
 
+use function sprintf;
+
 /**
  * Not an XLIFF file this formatter can carry without losing anything.
  */
@@ -15,6 +17,14 @@ final class XliffException extends RuntimeException implements TranslatorExcepti
     public static function notXliff(string $why): self
     {
         return new self('Not an XLIFF file: ' . $why . '.');
+    }
+
+    /**
+     * XML 1.0 has no form for control characters, `&#1;` included.
+     */
+    public static function character(string $character, string $text): self
+    {
+        return new self('XML cannot hold the character ' . sprintf('U+%04X', mb_ord($character, 'UTF-8')) . ' of "' . str_replace($character, '�', $text) . '".');
     }
 
     public static function duplicateKey(string $key): self

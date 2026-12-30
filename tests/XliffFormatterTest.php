@@ -11,11 +11,13 @@ use EugeneErg\IcuI18nTranslator\FileLanguages;
 use EugeneErg\IcuI18nTranslator\Syntax\TextSyntax;
 use EugeneErg\IcuI18nTranslator\Testing\InMemoryTranslator;
 use EugeneErg\ICUMessageFormatParser\DataTransferObjects\Types;
+use EugeneErg\ICUMessageFormatParser\Parser;
 use EugeneErg\XliffFormatterIcuI18nTranslator\Exceptions\XliffException;
 use EugeneErg\XliffFormatterIcuI18nTranslator\XliffFormatter;
 use EugeneErg\XliffFormatterIcuI18nTranslator\XliffVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -55,6 +57,13 @@ final class XliffFormatterTest extends TestCase
 
         XML;
 
+    private static function one(string $french): TranslationFile
+    {
+        $message = static fn (string $text): FilePathContainer => new FilePathContainer(['k' => new Message((new Parser())->parse($text))]);
+
+        return new TranslationFile('en', ['en' => $message('k'), 'fr' => $message($french)]);
+    }
+
     /**
      * @return array<array-key, mixed>
      */
@@ -64,6 +73,26 @@ final class XliffFormatterTest extends TestCase
             static fn (FilePathContainer|Message $child): array|string => $child instanceof FilePathContainer ? self::plain($child) : (string) $child->types,
             $tree->children,
         );
+    }
+
+    #[TestWith([XliffVersion::V12])]
+    #[TestWith([XliffVersion::V20])]
+    #[Test]
+    public function aCarriageReturnStays(XliffVersion $version): void
+    {
+        $formatter = new XliffFormatter(version: $version);
+        $file = self::one("a\r\nb <g id=\"1\">c\rd</g>");
+
+        $this->assertSame(['k' => "a\r\nb <g id=\"1\">c\rd</g>"], self::plain($formatter->parse($formatter->format($file), 'en')->trees['fr'] ?? new FilePathContainer()));
+    }
+
+    #[Test]
+    public function aCharacterXmlHasNoFormForIsRefused(): void
+    {
+        $this->expectException(XliffException::class);
+        $this->expectExceptionMessage('XML cannot hold the character U+0001 of "a�b".');
+
+        (new XliffFormatter())->format(self::one("a\x01b"));
     }
 
     #[Test]
