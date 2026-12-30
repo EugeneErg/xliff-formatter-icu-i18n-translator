@@ -128,3 +128,5 @@ composer check   # pint, phpstan (level max), phpunit
 | 1.x | 2026-12-01 | — | until 2027-06-02 |
 
 What the rows promise, and how to report a vulnerability: the [support policy](https://github.com/EugeneErg/.github/blob/main/SUPPORT.md) and the [security policy](https://github.com/EugeneErg/.github/blob/main/SECURITY.md).
+
+What changed in each version: [releases](https://github.com/EugeneErg/xliff-formatter-icu-i18n-translator/releases).
